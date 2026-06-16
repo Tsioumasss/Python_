@@ -1,0 +1,105 @@
+import os
+from flask import Flask, render_template_string, send_from_directory, abort
+
+app = Flask(__name__)
+
+# 1. ΒΑΛΕ ΕΔΩ ΤΟ USERNAME ΣΟΥ ΑΠΟ ΤΟ PYTHONANYWHERE
+USERNAME = 'pyth0nguy' 
+
+# Ορισμός φακέλων
+DOWNLOAD_FOLDER = f'/home/{USERNAME}/files'
+app.config['DOWNLOAD_FOLDER'] = DOWNLOAD_FOLDER
+
+# 2. Ο ΚΩΔΙΚΑΣ HTML (Είναι ενσωματωμένος εδώ για να μην μπερδευτεί η Python)
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Scripts Download</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            padding: 40px; 
+            background-color: #f4f7f6; 
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 { 
+            color: #2c3e50; 
+            border-bottom: 2px solid #eaeaea;
+            padding-bottom: 10px;
+        }
+        ul { list-style-type: none; padding: 0; }
+        li { 
+            background: #fafafa; 
+            margin: 12px 0; 
+            padding: 15px; 
+            border-radius: 6px; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #eef0f2;
+        }
+        .filename { font-weight: 500; color: #4a5568; }
+        a { 
+            background-color: #3182ce;
+            color: white; 
+            text-decoration: none; 
+            font-weight: bold; 
+            padding: 8px 16px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        a:hover { background-color: #2b6cb0; }
+        .empty { color: #718096; text-align: center; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Τα Python Scripts μου</h1>
+        <p>Επίλεξε ποιο αρχείο θέλεις να κατεβάσεις:</p>
+        <ul>
+        {% for file in files %}
+            <li>
+                <span class="filename">{{ file }}</span>
+                <a href="{{ url_for('download_file', filename=file) }}">Download</a>
+            </li>
+        {% else %}
+            <li class="empty">Δεν υπάρχουν διαθέσιμα αρχεία αυτή τη στιγμή. Βάλε αρχεία στον φάκελο 'files'.</li>
+        {% endfor %}
+        </ul>
+    </div>
+</body>
+</html>
+"""
+
+@app.route('/')
+def index():
+    try:
+        files = os.listdir(app.config['DOWNLOAD_FOLDER'])
+    except FileNotFoundError:
+        files = []
+    return render_template_string(HTML_TEMPLATE, files=files)
+
+@app.route('/download/<filename>')
+def download_file(filename):
+    try:
+        return send_from_directory(app.config['DOWNLOAD_FOLDER'], filename, as_attachment=True)
+    except FileNotFoundError:
+        abort(404)
+
+if __name__ == '__main__':
+    # Δημιουργεί αυτόματα τον φάκελο 'files' αν δεν υπάρχει
+    if not os.path.exists(DOWNLOAD_FOLDER):
+        os.makedirs(DOWNLOAD_FOLDER)
+    app.run(debug=True)
